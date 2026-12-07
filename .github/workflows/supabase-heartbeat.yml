@@ -1,8 +1,8 @@
+
 name: Supabase heartbeat
 
 on:
   schedule:
-    # Quatro consultas por dia, a cada seis horas (UTC).
     - cron: "17 */6 * * *"
   workflow_dispatch:
 
@@ -23,11 +23,16 @@ jobs:
           set -euo pipefail
 
           if [[ -z "${SUPABASE_URL:-}" || -z "${SUPABASE_ANON_KEY:-}" ]]; then
-            echo "::error::Configure os secrets SUPABASE_URL e SUPABASE_ANON_KEY no GitHub."
+            echo "::error::Configure os secrets SUPABASE_URL e SUPABASE_ANON_KEY."
             exit 1
           fi
 
           curl --silent --show-error --fail-with-body \
+            --retry 5 \
+            --retry-all-errors \
+            --retry-delay 10 \
+            --connect-timeout 15 \
+            --max-time 60 \
             --get "${SUPABASE_URL}/rest/v1/controle_obras_dados" \
             --data-urlencode "select=id" \
             --data-urlencode "id=eq.1" \
